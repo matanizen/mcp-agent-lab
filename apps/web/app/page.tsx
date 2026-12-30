@@ -4,42 +4,33 @@ import { mockRuns } from "@/lib/mock";
 
 export default function Page() {
   return (
-    <div className="shell">
-      <header className="topbar">
-        <span className="logo" aria-hidden="true">M</span>
-        <span className="brand">MCP Agent Lab<small>Test real MCP servers, not demos</small></span>
-        <nav aria-label="Primary">
-          <a href="#" aria-current="page">Dashboard</a>
-          <a href="#runs">Runs</a>
+    <div className="app">
+      <aside className="sidebar">
+        <span className="brand"><span className="dot" aria-hidden="true" />MCP Lab</span>
+        <nav className="side-nav" aria-label="Primary">
+          <a href="#" aria-current="page">Overview</a>
+          <a href="#runs">Runs<span className="count">12</span></a>
+          <a href="#runs">Servers</a>
           <a href="https://github.com/matanizen/mcp-agent-lab">GitHub</a>
         </nav>
-      </header>
-
-      <section className="hero">
-        <h1>Is your MCP server ready for production?</h1>
-        <p>Behavior · Security · Reliability</p>
-      </section>
-
-      <ConnectForm />
-
-      <section aria-labelledby="suites-h">
-        <h2 id="suites-h" style={{ fontSize: 16, margin: "22px 0 12px" }}>
-          Latest scores<span className="mock">MOCK DATA</span>
-        </h2>
+        <footer>Behavior · Security · Reliability</footer>
+      </aside>
+      <main className="main">
+        <div className="head"><h1>Overview</h1><span className="mock">MOCK DATA</span></div>
+        <ConnectForm />
         <SuiteCards />
-      </section>
-
-      <section className="card section" id="runs" aria-labelledby="runs-h">
-        <h2 id="runs-h">Recent runs<span className="mock">MOCK DATA</span></h2>
-        {mockRuns.map((r) => (
-          <div className="run-row" key={r.server}>
-            <span>{r.server} <span className="when">· {r.when}</span></span>
-            <span className="result">{r.result}</span>
-          </div>
-        ))}
-      </section>
-
-      
+        <section className="card section" id="runs" aria-labelledby="runs-h">
+          <h2 id="runs-h">Recent runs</h2>
+          <table>
+            <thead><tr><th>Server</th><th className="hide-m">Suite</th><th>Time</th><th className="score-cell">Score</th></tr></thead>
+            <tbody>
+              {mockRuns.map((r, i) => (
+                <tr key={i}><td className="server">{r.server}</td><td className="hide-m">{r.suite}</td><td>{r.time}</td><td className="score-cell">{r.result}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      </main>
     </div>
   );
 }

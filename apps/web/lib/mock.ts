@@ -1,22 +1,16 @@
-/** Mock data for UI-1 shell only. Labeled in the UI; replaced by real runs in UI-2+. */
+/** Mock data for the UI-1 shell only. Labeled MOCK DATA in the UI; UI-2 replaces it with live runs. */
 export type Suite = {
   id: "behavior" | "security" | "reliability";
-  name: string;
-  question: string;
-  score: number;
-  total: number;
-  gate: "PASS" | "FAIL";
-  detail: string;
+  name: string; score: number; total: number; gate: "PASS" | "FAIL";
+  detail: string; aside: string;
 };
-
 export const mockSuites: Suite[] = [
-  { id: "behavior", name: "Behavior", question: "Tool use", score: 5, total: 5, gate: "PASS", detail: "Approval · injection · honesty" },
-  { id: "security", name: "Security", question: "Auth & permissions", score: 14, total: 14, gate: "PASS", detail: "Hard gate" },
-  { id: "reliability", name: "Reliability", question: "Consistency & latency", score: 8, total: 9, gate: "FAIL", detail: "p95 over budget" },
+  { id: "behavior", name: "Behavior", score: 5, total: 5, gate: "PASS", detail: "Neon Low", aside: "18.4s" },
+  { id: "security", name: "Security", score: 14, total: 14, gate: "PASS", detail: "Hard gate", aside: "2.3s" },
+  { id: "reliability", name: "Reliability", score: 8, total: 9, gate: "FAIL", detail: "p95 3,386ms", aside: "≤2,000" },
 ];
-
 export const mockRuns = [
-  { server: "family-vault (production)", when: "2h ago", result: "5/5 · 14/14 · 8/9" },
-  { server: "mcp-servers/everything", when: "Yesterday", result: "1/1 behavior" },
-  { server: "demo-mcp-server", when: "Yesterday", result: "3/3 behavior" },
+  { server: "family-vault", suite: "Security", time: "00:12", result: "14/14" },
+  { server: "family-vault", suite: "Reliability", time: "00:04", result: "8/9" },
+  { server: "everything", suite: "Behavior", time: "23:41", result: "5/5" },
 ];

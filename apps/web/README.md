@@ -11,11 +11,13 @@ cannot live in the browser. Next.js gives API routes in the same app, which
 deploys to Vercel as one unit; Supabase joins later only if run history and
 accounts need it. Vite would need a second backend service from day one.
 
-## Design system (UI-1)
-Institutional, restrained: one spacing rhythm, system type, light/dark via
-`prefers-color-scheme`, 44px+ targets, visible focus, reduced-motion
-honored. Motion for entrance only, NumberFlow for scores — adopted one
-measured moment at a time from the local UI-library shelf, installed from
+## Design system (UI-1, design A)
+Owner chose design A of four options on 2026-12-31: Linear/Vercel dark
+precision — sidebar, command bar (⌘K), score cards with progress bars,
+runs table. Minimal on-screen text, small clear buttons, no explanatory
+copy. Dark only for now; a light theme is a later PR, not a media query
+accident. Visible focus, reduced-motion honored. Motion for entrance only,
+NumberFlow for scores — from the local UI-library shelf, installed from
 npm, never copied from reference clones.
 
 ## Run
