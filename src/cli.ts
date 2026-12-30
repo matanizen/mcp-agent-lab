@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * CLI (PR #5): `agentlab run --cases cases --threshold 1 [--json]`
+ * CLI (PR #5, external server PR #8):
+ * `agentlab run --cases cases --threshold 1 [--json]`
+ * `agentlab run --server "<command>" --cases ./cases [--env NAME] [--timeout ms]`
  *
  * Exit codes are the CI contract: 0 gate pass, 1 gate fail (below
  * threshold or expect mismatch), 2 usage/load error. Unknown flags fail
@@ -12,19 +14,26 @@ import { realpathSync } from "node:fs";
 import { loadCases } from "./cases/loader.js";
 import { evaluateGate, formatReport } from "./report/report.js";
 import { runStubSuite } from "./report/run.js";
+import { runExternalSuite } from "./mcp/external.js";
 
 export interface CliOptions {
   readonly casesDir: string;
   readonly threshold: number;
   readonly json: boolean;
+  readonly server?: string;
+  readonly envPassthrough: readonly string[];
+  readonly timeoutMs?: number;
 }
 
 export function parseArgs(argv: readonly string[]): CliOptions {
   if (argv[0] !== "run")
-    throw new Error("usage: agentlab run --cases <dir> --threshold <0..1> [--json]");
+    throw new Error("usage: agentlab run [--server \"<command>\"] --cases <dir> --threshold <0..1> [--env NAME] [--timeout ms] [--json]");
   let casesDir = "cases";
   let threshold = 1;
   let json = false;
+  let server: string | undefined;
+  const envPassthrough: string[] = [];
+  let timeoutMs: number | undefined;
   for (let i = 1; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--json") json = true;
@@ -37,9 +46,22 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       threshold = Number(value);
       if (!value || value.startsWith("--") || !Number.isFinite(threshold) || threshold < 0 || threshold > 1)
         throw new Error(`--threshold must be between 0 and 1, got ${value}`);
+    } else if (arg === "--server") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) throw new Error("--server requires a command");
+      server = value;
+    } else if (arg === "--env") {
+      const value = argv[++i];
+      if (!value || value.startsWith("--")) throw new Error("--env requires a variable name");
+      envPassthrough.push(value);
+    } else if (arg === "--timeout") {
+      const value = argv[++i];
+      timeoutMs = Number(value);
+      if (!value || value.startsWith("--") || !Number.isFinite(timeoutMs) || timeoutMs < 1)
+        throw new Error(`--timeout must be positive milliseconds, got ${value}`);
     } else throw new Error(`unknown argument: ${arg}`);
   }
-  return { casesDir, threshold, json };
+  return { casesDir, threshold, json, envPassthrough, ...(server !== undefined ? { server } : {}), ...(timeoutMs !== undefined ? { timeoutMs } : {}) };
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
@@ -52,6 +74,26 @@ export async function main(argv: readonly string[]): Promise<number> {
   }
   try {
     const cases = await loadCases(options.casesDir);
+    if (options.server !== undefined) {
+      const ext = await runExternalSuite(cases, {
+        serverCommand: options.server,
+        envPassthrough: options.envPassthrough,
+        ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+      });
+      const gate = evaluateGate(ext.report, options.threshold);
+      if (options.json)
+        console.log(JSON.stringify({ model: ext.modelKind, server: { name: ext.serverName, version: ext.serverVersion, tools: ext.toolNames }, report: ext.report, gate }, null, 2));
+      else {
+        console.log(`server: ${ext.serverName} ${ext.serverVersion} (${ext.toolNames.length} tools)`);
+        console.log(ext.modelKind === "real"
+          ? "model: real via env opt-in, engine cost cap applies"
+          : "model: stub (harness proof against real server, not model quality)");
+        console.log(formatReport(ext.report, gate));
+      }
+      return gate.pass ? 0 : 1;
+    }
+    if (options.envPassthrough.length > 0 || options.timeoutMs !== undefined)
+      throw new Error("--env/--timeout require --server");
     const report = await runStubSuite(cases);
     const gate = evaluateGate(report, options.threshold);
     if (options.json)
