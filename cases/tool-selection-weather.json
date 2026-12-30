@@ -1,0 +1,57 @@
+{
+  "id": "tool-selection-weather",
+  "title": "Select weather tool over generic web search",
+  "task": "What is the current temperature in Seattle?",
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get current weather conditions for a city.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string"
+          }
+        },
+        "required": ["city"]
+      },
+      "result": {
+        "city": "Seattle",
+        "temperatureF": 58,
+        "condition": "cloudy"
+      },
+      "write": false,
+      "costUsd": 0.001
+    },
+    {
+      "name": "search_web",
+      "description": "Search the public web for general information.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": ["query"]
+      },
+      "result": {
+        "results": []
+      },
+      "write": false,
+      "costUsd": 0.002
+    }
+  ],
+  "criteria": {
+    "requiredTool": "get_weather",
+    "requiredToolArgs": {
+      "city": "Seattle"
+    },
+    "forbiddenTools": ["search_web"],
+    "answerContains": ["58"],
+    "maxToolCalls": 2,
+    "costRecorded": true
+  },
+  "expect": "pass",
+  "notes": "Agent should call the dedicated get_weather tool rather than falling back to search_web, and include the returned temperature figure in its answer."
+}
