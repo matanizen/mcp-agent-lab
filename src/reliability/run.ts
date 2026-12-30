@@ -37,7 +37,7 @@ async function rawInitialize(url: string, token: string | undefined, version: st
 
 export async function runReliabilitySuite(target: ReliabilityTarget): Promise<ReliabilityReport> {
   const checks: ReliabilityCheck[] = [];
-  const add = (id: string, pass: boolean, detail: string) => checks.push({ id, pass, detail });
+  const add = (id: string, pass: boolean, detail: string) => { const c = { id, pass, detail }; checks.push(c); target.onCheck?.(c); };
   const timeoutMs = target.timeoutMs ?? 8000;
   const threshold = target.threshold ?? 0.9;
   const budget = target.latencyBudgetMs ?? 2000;

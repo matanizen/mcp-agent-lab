@@ -12,7 +12,8 @@
       "node"
     ],
     "outDir": "dist",
-    "rootDir": "."
+    "rootDir": ".",
+    "declaration": true
   },
   "include": [
     "src/**/*.ts",
