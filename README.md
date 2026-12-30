@@ -40,7 +40,7 @@ a known failure.
 ## Grade your own MCP server
 
 ```bash
-node dist/src/cli.js run --server "<your server command>" --cases ./cases
+node dist/src/cli.js run --server / --url "<your server command>" --cases ./cases
 ```
 
 Any MCP stdio server: spawned without a shell, allowlisted environment

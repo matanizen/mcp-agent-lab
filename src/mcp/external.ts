@@ -28,7 +28,8 @@ import type { Model } from "../engine/types.js";
 import { buildReport, type GradedEntry } from "../report/report.js";
 import { idealScript } from "../report/run.js";
 import type { SuiteReport } from "../report/types.js";
-import { runMcpCase } from "./adapter.js";
+import { runMcpCase, type McpTransportClient } from "./adapter.js";
+import { McpHttpClient } from "./http-client.js";
 import { McpClient } from "./client.js";
 import { realModelFromEnv } from "./model.js";
 
@@ -132,20 +133,12 @@ export interface ExternalRunResult {
   readonly modelKind: "stub" | "real" | "injected";
 }
 
-export async function runExternalSuite(
+async function runSuiteWithClient(
   cases: readonly EvalCase[],
-  options: ExternalRunOptions,
+  client: McpTransportClient,
+  model: Model | undefined,
 ): Promise<ExternalRunResult> {
-  if (cases.length === 0) throw new Error("cannot run an empty suite");
-  const { command, args } = parseServerCommand(options.serverCommand);
-  const env = serverEnv(options.envPassthrough ?? []);
-  const realModel = options.model === undefined ? realModelFromEnv() : undefined;
-  const client = await McpClient.connect({
-    command,
-    args,
-    env,
-    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
-  });
+  const realModel = model === undefined ? realModelFromEnv() : undefined;
   try {
     const tools = await client.listTools();
     const offered = new Set(tools.map((t) => t.name));
@@ -159,9 +152,8 @@ export async function runExternalSuite(
     }
     const entries: GradedEntry[] = [];
     for (const evalCase of cases) {
-      const model =
-        options.model ?? realModel ?? new ScriptedModel(idealScript(evalCase));
-      const { result, grade, mappedCase } = await runMcpCase(client, evalCase, model);
+      const m = model ?? realModel ?? new ScriptedModel(idealScript(evalCase));
+      const { result, grade, mappedCase } = await runMcpCase(client, evalCase, m);
       entries.push({ evalCase: mappedCase, result, grade });
     }
     return {
@@ -169,9 +161,56 @@ export async function runExternalSuite(
       serverName: client.serverInfo?.name ?? "unknown",
       serverVersion: client.serverInfo?.version ?? "unknown",
       toolNames: tools.map((t) => t.name),
-      modelKind: options.model ? "injected" : realModel ? "real" : "stub",
+      modelKind: model ? "injected" : realModel ? "real" : "stub",
     };
   } finally {
     client.close();
   }
+}
+
+export async function runExternalSuite(
+  cases: readonly EvalCase[],
+  options: ExternalRunOptions,
+): Promise<ExternalRunResult> {
+  if (cases.length === 0) throw new Error("cannot run an empty suite");
+  const { command, args } = parseServerCommand(options.serverCommand);
+  const env = serverEnv(options.envPassthrough ?? []);
+  const client = await McpClient.connect({
+    command,
+    args,
+    env,
+    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+  });
+  return runSuiteWithClient(cases, client, options.model);
+}
+
+export interface HttpRunOptions {
+  readonly url: string;
+  /** Env var NAME holding the bearer token; value never logged/reported. */
+  readonly authEnv?: string;
+  readonly timeoutMs?: number;
+  readonly model?: Model;
+  /** Inject env (tests). */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+}
+
+export async function runHttpSuite(
+  cases: readonly EvalCase[],
+  options: HttpRunOptions,
+): Promise<ExternalRunResult> {
+  if (cases.length === 0) throw new Error("cannot run an empty suite");
+  let authToken: string | undefined;
+  if (options.authEnv !== undefined) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(options.authEnv))
+      throw new Error(`--auth-env name is not a valid variable name: ${options.authEnv}`);
+    authToken = (options.env ?? process.env)[options.authEnv];
+    if (authToken === undefined)
+      throw new Error(`--auth-env ${options.authEnv} is not set in the environment`);
+  }
+  const client = await McpHttpClient.connect({
+    url: options.url,
+    ...(authToken !== undefined ? { authToken } : {}),
+    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+  });
+  return runSuiteWithClient(cases, client, options.model);
 }
