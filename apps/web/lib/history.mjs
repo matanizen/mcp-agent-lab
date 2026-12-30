@@ -15,5 +15,5 @@ export function parseRuns(raw) {
   } catch { return []; }
 }
 export function shortTarget(target) {
-  try { return new URL(target).hostname; } catch { const parts = String(target).split(/\s+/); const last = parts[parts.length-1].split("/").pop(); return parts.length > 1 ? `${parts[0]} ${last}` : last; }
+  try { return new URL(target).hostname; } catch { const parts = String(target).split(/\s+/); const last = parts[parts.length-1].split("/").pop() || parts[0]; return parts.length > 1 ? `${parts[0]} ${last}` : last; }
 }

@@ -73,18 +73,46 @@ are recorded in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The judgment
 files agents work from live in `.agents/skills/`; mechanical rules live in
 tests and CI, not prose.
 
-## Status and roadmap
+## Security and reliability suites
 
-Foundation only: judgment skills, architecture, strict TypeScript toolchain,
-one smoke test. Built in small PRs, each explaining every file and why:
+Separate scores, because they answer different questions:
 
-2. Cases schema (fail-closed validation)
-3. Engine stub (deterministic, zero network)
-4. Graders (deterministic, fail closed)
-5. Report + CI gate
-6. Real MCP demo
-7. Fault injection
-8. Generic external-server CLI
+```bash
+npm run security    -- --url https://your-server.example.com/mcp --auth-env MCP_TOKEN
+npm run reliability -- --url https://your-server.example.com/mcp --auth-env MCP_TOKEN
+```
+
+Security is a hard gate (auth rejection, read-only classification, write-arg
+mutation, traversal, injection, secret/stack allowlist, planted-instruction
+fencing, oversized payload, concurrent load): one failure fails the suite.
+Reliability is a measurement with a threshold (repeat consistency,
+idempotency, structured errors, protocol negotiation, per-tool p95 latency
+budget, load, bounded timeout).
+
+First production target (a family-vault MCP server, 2026-12-30): behavior
+5/5 with a low-effort real model, security 14/14, reliability 8/9 — the one
+failure was a real p95 latency signal (3,386ms vs a 2,000ms budget) that led
+to a narrower database select. Small samples, named limits: a stub proves
+the wire and graders, not model quality.
+
+## Web UI
+
+`apps/web` — Next.js dashboard (design A: Linear/Vercel dark) that runs the
+security and reliability suites live against an HTTP MCP server, streaming
+each check as it lands, with local run history. Suites run server-side only;
+the target token never reaches storage or logs. A public deployment fails
+closed: set `LAB_ACCESS_TOKEN`, private/loopback targets and stdio spawning
+are blocked unless explicitly enabled for local development. Deploy steps
+and env vars: [apps/web/README.md](apps/web/README.md).
+
+## Status
+
+Built in small PRs, each explaining every file and why: cases, engine,
+graders, report/CI gate, real demo, fault injection 6/6, generic external
+stdio + HTTP transports, security suite, reliability suite, web UI
+(shell, live streaming runs, history, access key, deploy-ready).
+Next: behavior runs from the UI behind a model API key with a cost cap,
+cold/warm latency split, npm packaging.
 
 ## Develop
 

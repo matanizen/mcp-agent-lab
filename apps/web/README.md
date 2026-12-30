@@ -21,7 +21,19 @@ NumberFlow for scores — from the local UI-library shelf, installed from
 npm, never copied from reference clones.
 
 ## Run
-`npm install && npm run dev` in this folder. `npm run verify` typechecks,
-tests target validation, and builds.
+`npm install && npm run dev` in this folder. `npm run verify` builds the
+root suites, typechecks, tests, and builds. Local stdio/private targets:
+`LAB_ALLOW_STDIO=1 LAB_ALLOW_PRIVATE=1 npm run dev`.
 
-UI-1 is a shell: mock data is labeled MOCK DATA, no server is contacted.
+Live runs: security + reliability stream check-by-check from `/api/run`.
+Behavior needs a model key and stays disabled until that PR. History is
+localStorage only — Supabase joins if accounts/shared history become real.
+
+## Deploy (Vercel)
+1. Import the repo, Root Directory `apps/web`, framework Next.js
+   (`vercel.json` pins install/build; the build compiles root `dist` first).
+2. Set `LAB_ACCESS_TOKEN` in project env. Without it (or explicit
+   `LAB_ALLOW_PUBLIC=1`) production runs fail closed with 503.
+3. Deploy. stdio and private targets stay blocked in production by design.
+
+Not yet deployed — owner approval gates the first production deploy.
