@@ -1,0 +1,26 @@
+{
+    "dependencies": {
+        "@number-flow/react": "^0.6.2",
+        "motion": "^15.0.4",
+        "next": "^16.5.3",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0"
+    },
+    "devDependencies": {
+        "@types/node": "^22.0.0",
+        "@types/react": "^19.2.0",
+        "@types/react-dom": "^19.2.0",
+        "typescript": "^5.7.0"
+    },
+    "name": "@mcp-agent-lab/web",
+    "private": true,
+    "scripts": {
+        "build": "next build",
+        "dev": "next dev",
+        "start": "next start",
+        "test": "node --test test/*.test.mjs",
+        "typecheck": "tsc --noEmit",
+        "verify": "npm run typecheck && npm test && npm run build"
+    },
+    "version": "0.1.0"
+}
