@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm test",
     "demo": "npm run build && node dist/src/mcp/demo.js",
-    "faults": "npm run build && node dist/src/faults/run.js"
+    "faults": "npm run build && node dist/src/faults/run.js",
+    "security": "npm run build && node dist/src/security/cli.js"
   },
   "type": "module",
   "version": "0.1.0"
