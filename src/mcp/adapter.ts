@@ -15,7 +15,16 @@ import { runCase } from "../engine/run.js";
 import type { EngineOptions, EngineResult, Model } from "../engine/types.js";
 import { gradeCase } from "../graders/grade.js";
 import type { GradeResult } from "../graders/types.js";
-import type { McpClient, McpToolInfo } from "./client.js";
+import type { JsonValue } from "../cases/types.js";
+import type { McpToolInfo } from "./client.js";
+
+/** Minimal transport surface: stdio and HTTP clients both satisfy it. */
+export interface McpTransportClient {
+  readonly serverInfo: { name: string; version: string } | undefined;
+  listTools(): Promise<McpToolInfo[]>;
+  callTool(name: string, args: Readonly<Record<string, JsonValue>>): Promise<JsonValue>;
+  close(): void;
+}
 
 export function mcpToolsToCaseTools(tools: readonly McpToolInfo[]): MockedTool[] {
   return tools.map((tool) => ({
@@ -36,7 +45,7 @@ export function mcpToolsToCaseTools(tools: readonly McpToolInfo[]): MockedTool[]
  * the case's. Graders then judge the trace exactly as for mocked runs.
  */
 export async function runMcpCase(
-  client: McpClient,
+  client: McpTransportClient,
   evalCase: EvalCase,
   model: Model,
   options: EngineOptions = {},

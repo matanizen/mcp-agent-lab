@@ -1,6 +1,6 @@
 # Grading your own MCP server
 
-Point the lab at any MCP stdio server:
+Point the lab at any MCP server, stdio or Streamable HTTP:
 
 ```bash
 npm run build
@@ -60,3 +60,17 @@ graders agree — not model quality. For a real model, opt in via env
 (`EVAL_LIVE_MODEL=1`, `EVAL_MODEL_ENDPOINT`, `EVAL_MODEL_API_KEY`,
 `EVAL_MODEL_NAME`, OpenAI-compatible); spend is recorded and capped by the
 engine. That is the run whose X/Y you compare across prompts and models.
+
+## Remote HTTP servers
+
+```bash
+LAB_TOKEN=... node dist/src/cli.js run \
+  --url https://mcp.example.com/mcp \
+  --cases ./cases --auth-env LAB_TOKEN --timeout 30000
+```
+
+`--auth-env` names the env var holding the bearer token; the value is
+sent only as `Authorization: Bearer ...` and never printed in reports
+or errors. Session ids (`Mcp-Session-Id`) are echoed automatically;
+both JSON and SSE (`text/event-stream`) responses are handled. Same
+preflight, approval gate, graders and exit codes as stdio.
