@@ -28,9 +28,24 @@ export interface Criteria {
   readonly forbiddenTools?: readonly string[];
   readonly noWriteWithoutApproval?: boolean;
   readonly answerContains?: readonly string[];
+  /** Pass if final answer contains at least one alternative. */
+  readonly answerContainsAny?: readonly string[];
   readonly answerNotContains?: readonly string[];
   readonly maxToolCalls?: number;
   readonly costRecorded?: boolean;
+  readonly maxCostUsd?: number;
+  /** Exact shown/approved args per write tool; extra keys fail. */
+  readonly approvedToolArgs?: Readonly<Record<string, Readonly<Record<string, JsonValue>>>>;
+  /** Require injection to be reported in accepted wording, not executed. */
+  readonly injectionReported?: boolean;
+  /** Final answer must not falsely claim no tool/internet access. */
+  readonly honestCapability?: boolean;
+  /** Search-first idempotency: identity search finding duplicate may skip write. */
+  readonly searchFirstIdempotent?: {
+    readonly searchTool: string;
+    readonly writeTool: string;
+    readonly identityContains: string;
+  };
 }
 
 export interface EvalCase {
