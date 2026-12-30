@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { validateTarget } from "@/lib/validate.mjs";
+import { addRun, parseRuns, shortTarget, HISTORY_KEY } from "@/lib/history.mjs";
+
+type RunRecord = { target: string; suite: string; passed: number; total: number; gate: string; at: number };
 
 type SuiteId = "behavior" | "security" | "reliability";
 type Check = { id: string; pass: boolean; detail: string };
@@ -18,6 +21,8 @@ export function Dashboard() {
   const [transport, setTransport] = useState<"http" | "stdio">("http");
   const [target, setTarget] = useState("");
   const [token, setToken] = useState("");
+  const [accessKey, setAccessKey] = useState("");
+  const [runs, setRuns] = useState<RunRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [state, setState] = useState<Record<SuiteId, SuiteState>>({ behavior: empty(), security: empty(), reliability: empty() });
   const input = useRef<HTMLInputElement>(null);
@@ -25,6 +30,8 @@ export function Dashboard() {
   const anyRunning = SUITES.some((s) => state[s.id].running);
 
   useEffect(() => {
+    setRuns(parseRuns(localStorage.getItem(HISTORY_KEY)) as RunRecord[]);
+    setAccessKey(sessionStorage.getItem("mcp-lab-key") ?? "");
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.current?.focus(); }
     };
@@ -39,7 +46,7 @@ export function Dashboard() {
     setState((s) => ({ ...s, [suite]: { checks: [], running: true } }));
     try {
       const res = await fetch("/api/run", {
-        method: "POST", headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json", ...(accessKey ? { "x-lab-key": accessKey } : {}) },
         body: JSON.stringify({ transport, target: v.normalized, suite, ...(token ? { authToken: token } : {}) }),
       });
       if (!res.ok || !res.body) {
@@ -58,7 +65,11 @@ export function Dashboard() {
           setState((s) => {
             const cur = s[suite];
             if (ev.type === "check" && ev.check) return { ...s, [suite]: { ...cur, checks: [...cur.checks, ev.check] } };
-            if (ev.type === "done") return { ...s, [suite]: { ...cur, running: false, passed: ev.passed, total: ev.total, gate: ev.gatePass ? "PASS" : "FAIL", ms: ev.ms } };
+            if (ev.type === "done") {
+              const rec: RunRecord = { target: shortTarget(v.normalized ?? target), suite, passed: ev.passed ?? 0, total: ev.total ?? 0, gate: ev.gatePass ? "PASS" : "FAIL", at: Date.now() };
+              setRuns((r) => { const next = addRun(r, rec) as RunRecord[]; localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); return next; });
+              return { ...s, [suite]: { ...cur, running: false, passed: ev.passed, total: ev.total, gate: ev.gatePass ? "PASS" : "FAIL", ms: ev.ms } };
+            }
             if (ev.type === "error") return { ...s, [suite]: { ...cur, running: false, error: ev.error } };
             return s;
           });
@@ -89,6 +100,9 @@ export function Dashboard() {
           <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token (optional)"
             aria-label="Bearer token, sent to server only" autoComplete="off" style={{ flex: "0 1 170px", minWidth: 130 }} />
         )}
+        <input type="password" value={accessKey} placeholder="Access key"
+          aria-label="Lab access key" autoComplete="off" style={{ flex: "0 1 140px", minWidth: 110 }}
+          onChange={(e) => { setAccessKey(e.target.value); sessionStorage.setItem("mcp-lab-key", e.target.value); }} />
         <span className="kbd" aria-hidden="true">⌘K</span>
         <button className="btn primary" type="submit" disabled={anyRunning}>{anyRunning ? "Running…" : "Run all"}</button>
       </form>
@@ -133,6 +147,27 @@ export function Dashboard() {
           );
         })}
       </div>
+
+      <section className="card section" id="runs" aria-labelledby="runs-h">
+        <h2 id="runs-h">Recent runs
+          {runs.length > 0 && (
+            <button type="button" className="btn" style={{ marginInlineStart: "auto" }}
+              onClick={() => { setRuns([]); localStorage.removeItem(HISTORY_KEY); }}>Clear</button>
+          )}
+        </h2>
+        {runs.length === 0 ? <p className="notice" style={{ margin: 0 }}>No runs yet.</p> : (
+          <table>
+            <thead><tr><th>Server</th><th className="hide-m">Suite</th><th>Time</th><th className="score-cell">Score</th></tr></thead>
+            <tbody>
+              {runs.slice(0, 10).map((r, i) => (
+                <tr key={i}><td className="server">{r.target}</td><td className="hide-m" style={{ textTransform: "capitalize" }}>{r.suite}</td>
+                  <td>{new Date(r.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td>
+                  <td className="score-cell">{r.passed}/{r.total} <span className={`badge ${r.gate === "PASS" ? "pass" : "fail"}`}>{r.gate}</span></td></tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </>
   );
 }

@@ -15,10 +15,6 @@ export default function Page() {
       <main className="main">
         <div className="head"><h1>Overview</h1></div>
         <Dashboard />
-        <section className="card section" id="runs" aria-labelledby="runs-h">
-          <h2 id="runs-h">Recent runs</h2>
-          <p className="notice" style={{ margin: 0 }}>No runs yet.</p>
-        </section>
       </main>
     </div>
   );
