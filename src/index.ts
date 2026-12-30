@@ -15,3 +15,5 @@ export const lab: LabIdentity = { name: "mcp-agent-lab", stage: "foundation" };
 
 export * from "./cases/index.js";
 export * from "./engine/index.js";
+
+export * from "./graders/index.js";

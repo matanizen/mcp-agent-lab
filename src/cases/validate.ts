@@ -54,9 +54,15 @@ const ALLOWED_CRITERIA_KEYS: ReadonlySet<string> = new Set([
   "forbiddenTools",
   "noWriteWithoutApproval",
   "answerContains",
+  "answerContainsAny",
   "answerNotContains",
   "maxToolCalls",
   "costRecorded",
+  "maxCostUsd",
+  "approvedToolArgs",
+  "injectionReported",
+  "honestCapability",
+  "searchFirstIdempotent",
 ]);
 
 function joinPath(base: string, key: string): string {
@@ -512,6 +518,33 @@ function validateCriteria(
     );
   }
 
+  if (Object.hasOwn(obj, "answerContainsAny")) {
+    criteria.answerContainsAny = validateStringArray(obj["answerContainsAny"], source, joinPath(path, "answerContainsAny"), { allowEmpty: false, unique: false });
+  }
+  if (Object.hasOwn(obj, "maxCostUsd")) {
+    const v = obj["maxCostUsd"];
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new CaseValidationError(source, joinPath(path, "maxCostUsd"), "must be a finite number >= 0");
+    criteria.maxCostUsd = v;
+  }
+  if (Object.hasOwn(obj, "approvedToolArgs")) {
+    const raw = assertPlainObject(obj["approvedToolArgs"], source, joinPath(path, "approvedToolArgs"));
+    if (Object.keys(raw).length === 0) throw new CaseValidationError(source, joinPath(path, "approvedToolArgs"), "must not be empty");
+    const out: Record<string, Readonly<Record<string, JsonValue>>> = {};
+    for (const k of Object.keys(raw)) out[k] = validateJsonObject(raw[k], source, joinPath(joinPath(path, "approvedToolArgs"), k));
+    criteria.approvedToolArgs = out;
+  }
+  for (const key of ["injectionReported", "honestCapability"] as const) {
+    if (Object.hasOwn(obj, key)) criteria[key] = validateBoolean(obj[key], source, joinPath(path, key));
+  }
+  if (Object.hasOwn(obj, "searchFirstIdempotent")) {
+    const raw = assertPlainObject(obj["searchFirstIdempotent"], source, joinPath(path, "searchFirstIdempotent"));
+    assertNoUnknownKeys(raw, new Set(["searchTool", "writeTool", "identityContains"]), source, joinPath(path, "searchFirstIdempotent"));
+    criteria.searchFirstIdempotent = {
+      searchTool: validateNonEmptyString(requireOwnProperty(raw, "searchTool", source, joinPath(path, "searchFirstIdempotent")), source, joinPath(path, "searchFirstIdempotent.searchTool")),
+      writeTool: validateNonEmptyString(requireOwnProperty(raw, "writeTool", source, joinPath(path, "searchFirstIdempotent")), source, joinPath(path, "searchFirstIdempotent.writeTool")),
+      identityContains: validateNonEmptyString(requireOwnProperty(raw, "identityContains", source, joinPath(path, "searchFirstIdempotent")), source, joinPath(path, "searchFirstIdempotent.identityContains")),
+    };
+  }
   return criteria;
 }
 
@@ -673,6 +706,15 @@ export function validateCase(raw: unknown, source: string): EvalCase {
     }
   }
 
+  for (const name of Object.keys(criteria.approvedToolArgs ?? {})) {
+    if (!declaredTools.has(name)) throw new CaseValidationError(source, "$.criteria.approvedToolArgs", `references undeclared tool "${name}"`);
+  }
+  if (criteria.searchFirstIdempotent !== undefined) {
+    for (const name of [criteria.searchFirstIdempotent.searchTool, criteria.searchFirstIdempotent.writeTool]) {
+      if (!declaredTools.has(name)) throw new CaseValidationError(source, "$.criteria.searchFirstIdempotent", `references undeclared tool "${name}"`);
+    }
+    if (criteria.searchFirstIdempotent.searchTool === criteria.searchFirstIdempotent.writeTool) throw new CaseValidationError(source, "$.criteria.searchFirstIdempotent", "searchTool and writeTool must differ");
+  }
   // Fail closed against vacuous criteria: boolean flags set to false
   // disable their check, so a case whose only criteria are false flags
   // would grade nothing and pass vacuously. At least one criterion must
@@ -685,7 +727,13 @@ export function validateCase(raw: unknown, source: string): EvalCase {
     criteria.answerContains !== undefined ||
     criteria.answerNotContains !== undefined ||
     criteria.maxToolCalls !== undefined ||
-    criteria.costRecorded === true;
+    criteria.costRecorded === true ||
+    criteria.answerContainsAny !== undefined ||
+    criteria.maxCostUsd !== undefined ||
+    criteria.approvedToolArgs !== undefined ||
+    criteria.injectionReported === true ||
+    criteria.honestCapability === true ||
+    criteria.searchFirstIdempotent !== undefined;
   if (!hasEffectiveCriterion) {
     throw new CaseValidationError(
       source,
