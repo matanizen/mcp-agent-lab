@@ -20,3 +20,4 @@ export * from "./graders/index.js";
 export * from "./report/index.js";
 export * from "./mcp/index.js";
 export * from "./faults/index.js";
+export * from "./security/index.js";
