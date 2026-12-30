@@ -18,7 +18,8 @@
     "test": "npm run build && node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm test",
-    "demo": "npm run build && node dist/src/mcp/demo.js"
+    "demo": "npm run build && node dist/src/mcp/demo.js",
+    "faults": "npm run build && node dist/src/faults/run.js"
   },
   "type": "module",
   "version": "0.1.0"

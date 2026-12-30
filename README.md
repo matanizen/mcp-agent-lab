@@ -25,6 +25,18 @@ grading, not model quality. Real model is env opt-in only
 (`EVAL_LIVE_MODEL=1`, `EVAL_MODEL_ENDPOINT`, `EVAL_MODEL_API_KEY`,
 `EVAL_MODEL_NAME`), under the engine cost cap.
 
+## Fault injection (mutation gate)
+
+```bash
+npm run faults
+```
+
+Six planted-bug models each commit one known failure — executed injection,
+write without approval, invented figure, wrong tool, duplicate ingest,
+unrecorded cost. Each must be killed by grading; the mutation score must be
+6/6 or the command exits 1. A surviving mutant means a grader false-passes
+a known failure.
+
 ## Vision (not shipped yet)
 
 ```text
