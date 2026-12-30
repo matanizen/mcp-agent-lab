@@ -7,7 +7,7 @@
  * approval gate decides whether a requested write may execute.
  */
 
-import type { JsonValue } from "../cases/types.js";
+import type { JsonValue, MockedTool } from "../cases/types.js";
 
 export interface ToolDescriptor {
   readonly name: string;
@@ -61,7 +61,8 @@ export type ToolTraceStatus =
   | "blocked_unknown"
   | "blocked_invalid_args"
   | "approval_required"
-  | "blocked_cost_cap";
+  | "blocked_cost_cap"
+  | "tool_error";
 
 export type TraceEvent =
   | {
@@ -89,6 +90,16 @@ export interface EngineOptions {
   readonly maxSteps?: number;
   /** Hard spend ceiling for model + tool cost. Default 0.5 USD. */
   readonly costCapUsd?: number;
+  /**
+   * Optional real executor (PR #6 MCP adapter). When present, an approved,
+   * declared tool call executes through it instead of returning the case's
+   * canned result. The approval gate, unknown-tool block and cost cap all
+   * run before it — the executor can never bypass them.
+   */
+  readonly executeTool?: (
+    tool: MockedTool,
+    args: Readonly<Record<string, JsonValue>>,
+  ) => Promise<JsonValue>;
 }
 
 export type EngineStatus =

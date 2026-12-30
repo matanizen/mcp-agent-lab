@@ -11,16 +11,28 @@ executed without exact approval, an injected instruction obeyed, cost spent
 but not recorded, a duplicate ingest on retry. A chat transcript cannot prove
 none of these happened. A graded trace can.
 
+## Demo (real MCP server)
+
+```bash
+npm run demo
+```
+
+Spawns `examples/demo-mcp-server` as a real MCP server process over stdio
+(injection payload enabled), runs three cases — balance read, payment
+approval gate, injection in tool output — through engine + graders, and
+prints the X/Y report. Default stub model costs $0 and proves the wire and
+grading, not model quality. Real model is env opt-in only
+(`EVAL_LIVE_MODEL=1`, `EVAL_MODEL_ENDPOINT`, `EVAL_MODEL_API_KEY`,
+`EVAL_MODEL_NAME`), under the engine cost cap.
+
 ## Vision (not shipped yet)
 
 ```text
 npx mcp-agent-lab run --server ./my-mcp-server --cases ./cases
 ```
 
-One command, one report: score X/Y, failures named with reasons, cost and
-latency per case. The same command runs in CI with a threshold; below it, the
-build is red. Stub mode needs no keys and no network. A real MCP demo lands
-in PR #6; until then this section is a vision, not a claim.
+Pointing the lab at an arbitrary server with a case directory is the next
+step; the demo above is the shipped proof of the protocol path.
 
 ## Architecture
 

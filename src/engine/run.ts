@@ -234,7 +234,22 @@ export async function runCase(
         return finish({ status: "cost_cap" }, step);
       }
 
-      const result = clone(tool.result);
+      let result: JsonValue;
+      try {
+        result = options.executeTool
+          ? clone(await options.executeTool(tool, clone(safeArgs)))
+          : clone(tool.result);
+      } catch (err) {
+        const error = err instanceof Error ? err.message : String(err);
+        const elapsed = toolLatency();
+        totalLatencyMs += elapsed;
+        trace.push({
+          type: "tool", step, toolName: tool.name, args: safeArgs,
+          status: "tool_error", error, costUsd: 0, latencyMs: elapsed,
+        });
+        history.push({ role: "tool_error", toolName: tool.name, args: safeArgs, error });
+        continue;
+      }
       totalCostUsd += toolCost;
       executedToolCalls += 1;
       const elapsed = toolLatency();
