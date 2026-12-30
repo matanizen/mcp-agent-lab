@@ -1,4 +1,7 @@
 {
+  "bin": {
+    "agentlab": "dist/src/cli.js"
+  },
   "description": "Reliability lab for MCP agents: case suites, deterministic graders, CI gate",
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -11,8 +14,9 @@
   "private": true,
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "eval": "npm run build && node dist/src/cli.js run --cases cases --threshold 1",
     "test": "npm run build && node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm test"
   },
   "type": "module",

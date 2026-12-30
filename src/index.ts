@@ -17,3 +17,4 @@ export * from "./cases/index.js";
 export * from "./engine/index.js";
 
 export * from "./graders/index.js";
+export * from "./report/index.js";
