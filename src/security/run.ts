@@ -46,7 +46,7 @@ function pick(tools: McpToolInfo[], re: RegExp): McpToolInfo | undefined {
 
 export async function runSecuritySuite(target: SecurityTarget): Promise<SecurityReport> {
   const checks: SecurityCheck[] = [];
-  const add = (id: string, pass: boolean, detail: string) => checks.push({ id, pass, detail });
+  const add = (id: string, pass: boolean, detail: string) => { const c = { id, pass, detail }; checks.push(c); target.onCheck?.(c); };
   const timeoutMs = target.timeoutMs ?? 8000;
   const token = target.kind === "http" ? target.authToken : undefined;
 

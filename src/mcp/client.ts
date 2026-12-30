@@ -86,7 +86,7 @@ export class McpClient {
     const child = spawn(options.command, [...(options.args ?? [])], {
       // Env is caller-built (allowlist in external.ts); never inherit the
       // parent env wholesale — API keys must not leak to arbitrary servers.
-      env: { ...(options.env ?? {}) },
+      env: { ...(options.env ?? {}) } as NodeJS.ProcessEnv,
       stdio: ["pipe", "pipe", "pipe"],
     }) as ChildProcessWithoutNullStreams;
     const client = new McpClient(child, timeoutMs);
