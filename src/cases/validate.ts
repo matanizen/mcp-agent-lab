@@ -25,7 +25,9 @@ import {
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const TOOL_NAME_RE = /^[a-z][a-z0-9_]*$/;
+// Real MCP servers name tools with hyphens/dots (get-sum); PR #8 proof
+// against server-everything caught the snake_case-only rule rejecting them.
+const TOOL_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const IDENTIFIER_KEY_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 const ALLOWED_CASE_KEYS: ReadonlySet<string> = new Set([
@@ -358,7 +360,7 @@ function validateTool(
     throw new CaseValidationError(
       source,
       namePath,
-      "must match /^[a-z][a-z0-9_]*$/",
+      "must match /^[A-Za-z0-9][A-Za-z0-9_.-]*$/",
     );
   }
   if (seenNames.has(nameRaw)) {

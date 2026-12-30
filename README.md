@@ -37,14 +37,24 @@ unrecorded cost. Each must be killed by grading; the mutation score must be
 6/6 or the command exits 1. A surviving mutant means a grader false-passes
 a known failure.
 
-## Vision (not shipped yet)
+## Grade your own MCP server
 
-```text
-npx mcp-agent-lab run --server ./my-mcp-server --cases ./cases
+```bash
+node dist/src/cli.js run --server "<your server command>" --cases ./cases
 ```
 
-Pointing the lab at an arbitrary server with a case directory is the next
-step; the demo above is the shipped proof of the protocol path.
+Any MCP stdio server: spawned without a shell, allowlisted environment
+(`--env NAME` to pass secrets explicitly), tools mapped from `tools/list`,
+write approval gate and graders unchanged. Example against the ecosystem
+reference server:
+
+```bash
+node dist/src/cli.js run \
+  --server "npx -y @modelcontextprotocol/server-everything stdio" \
+  --cases examples/everything-cases --timeout 30000
+```
+
+Case authoring and the safety contract: [docs/EXTERNAL.md](docs/EXTERNAL.md).
 
 ## Architecture
 
@@ -74,6 +84,7 @@ one smoke test. Built in small PRs, each explaining every file and why:
 5. Report + CI gate
 6. Real MCP demo
 7. Fault injection
+8. Generic external-server CLI
 
 ## Develop
 

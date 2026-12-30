@@ -84,7 +84,9 @@ export class McpClient {
     if (!Number.isFinite(timeoutMs) || timeoutMs < 1)
       throw new McpError(`timeoutMs must be positive, got ${timeoutMs}`);
     const child = spawn(options.command, [...(options.args ?? [])], {
-      env: { ...process.env, ...(options.env ?? {}) },
+      // Env is caller-built (allowlist in external.ts); never inherit the
+      // parent env wholesale — API keys must not leak to arbitrary servers.
+      env: { ...(options.env ?? {}) },
       stdio: ["pipe", "pipe", "pipe"],
     }) as ChildProcessWithoutNullStreams;
     const client = new McpClient(child, timeoutMs);
