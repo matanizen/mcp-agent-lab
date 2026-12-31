@@ -19,7 +19,7 @@ const SUITES: { id: SuiteId; name: string; live: boolean }[] = [
 
 export function Dashboard() {
   const [transport, setTransport] = useState<"http" | "stdio">("http");
-  const [target, setTarget] = useState("");
+  const [target, setTarget] = useState("https://mcp.deepwiki.com/mcp");
   const [token, setToken] = useState("");
   const [accessKey, setAccessKey] = useState("");
   const [runs, setRuns] = useState<RunRecord[]>([]);
@@ -51,7 +51,9 @@ export function Dashboard() {
       });
       if (!res.ok || !res.body) {
         const j = await res.json().catch(() => ({})) as { error?: string };
-        throw new Error(j.error ?? `HTTP ${res.status}`);
+        throw new Error(res.status === 401
+          ? "Access key missing or wrong. Paste LAB_ACCESS_TOKEN from Vercel env settings."
+          : j.error ?? `HTTP ${res.status}`);
       }
       const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
       for (;;) {
@@ -76,7 +78,9 @@ export function Dashboard() {
         }
       }
     } catch (err) {
-      setState((s) => ({ ...s, [suite]: { ...s[suite], running: false, error: err instanceof Error ? err.message : "Run failed." } }));
+      const msg = err instanceof Error ? err.message : "Run failed.";
+      setError(msg);
+      setState((s) => ({ ...s, [suite]: { ...s[suite], running: false, error: msg } }));
     }
     return true;
   }
@@ -100,13 +104,13 @@ export function Dashboard() {
           <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token (optional)"
             aria-label="Bearer token, sent to server only" autoComplete="off" style={{ flex: "0 1 170px", minWidth: 130 }} />
         )}
-        <input type="password" value={accessKey} placeholder="Access key"
+        <input type="password" value={accessKey} placeholder="Lab access key"
           aria-label="Lab access key" autoComplete="off" style={{ flex: "0 1 140px", minWidth: 110 }}
           onChange={(e) => { setAccessKey(e.target.value); sessionStorage.setItem("mcp-lab-key", e.target.value); }} />
         <span className="kbd" aria-hidden="true">⌘K</span>
         <button className="btn primary" type="submit" disabled={anyRunning}>{anyRunning ? "Running…" : "Run all"}</button>
       </form>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error ? <p className="error" role="alert">{error}</p> : <p className="notice">Demo server prefilled. Paste the lab access key, then Run all.</p>}
 
       <div className="grid" aria-label="Test suites">
         {SUITES.map((suite, i) => {
@@ -119,7 +123,7 @@ export function Dashboard() {
               transition={{ duration: 0.35, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}>
               <span className="name">{suite.name}
                 <span className={`badge ${s.gate === "PASS" ? "pass" : s.gate === "FAIL" ? "fail" : "idle"}`}>
-                  {s.running ? "RUNNING" : s.gate ?? "—"}
+                  {s.running ? "RUNNING" : s.gate ?? "NOT RUN"}
                 </span></span>
               <div className="score">
                 {passed !== undefined ? <><NumberFlow value={passed} /><span>/{total}</span></> : <span>—</span>}
@@ -155,7 +159,7 @@ export function Dashboard() {
               onClick={() => { setRuns([]); localStorage.removeItem(HISTORY_KEY); }}>Clear</button>
           )}
         </h2>
-        {runs.length === 0 ? <p className="notice" style={{ margin: 0 }}>No runs yet.</p> : (
+        {runs.length === 0 ? <p className="notice" style={{ margin: 0 }}>No runs yet. Add the access key, then Run all.</p> : (
           <table>
             <thead><tr><th>Server</th><th className="hide-m">Suite</th><th>Time</th><th className="score-cell">Score</th></tr></thead>
             <tbody>
